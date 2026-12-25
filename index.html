@@ -1,34 +1,98 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#07060c"><title>Для тебя 🌹</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000"><title>🌹</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07060c;color:#fff;font-family:system-ui,-apple-system,sans-serif}body{background:radial-gradient(ellipse at 50% 45%,#1b0b19,#09070e 53%,#050509)}#stage{position:relative;width:100vw;height:100dvh;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#intro{background:radial-gradient(ellipse at center,#201021aa,#07060cee 70%);transition:opacity .8s}h1{font-size:clamp(25px,7vw,38px);font-weight:650;margin:0 0 12px;text-shadow:0 0 28px #ff4d9d66}p{color:#d8b8cb;font-size:15px;margin:0 0 27px}button{border:1px solid #ff7db5aa;border-radius:999px;padding:13px 30px;background:linear-gradient(135deg,#ff4b98,#a82b75);color:white;font-size:16px;font-weight:650;box-shadow:0 0 24px #ff398955}#loading{opacity:0;pointer-events:none;background:#07060c;transition:opacity .4s}#loading.show{opacity:1}.loader{width:34px;height:34px;border:2px solid #ffffff22;border-top-color:#ff68a9;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:15px}@keyframes spin{to{transform:rotate(360deg)}}#caption{position:absolute;bottom:max(28px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#e8c9da;font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .8s;pointer-events:none;text-shadow:0 0 12px #ff3b9c}#caption.on{opacity:.7}#again{position:absolute;right:18px;top:max(18px,env(safe-area-inset-top));background:#ffffff12;border:1px solid #ffffff30;color:#fff;padding:9px 14px;font-size:12px;opacity:0;transition:opacity .5s}#again.on{opacity:.8}
-</style></head><body><main id="stage"><canvas id="rose"></canvas><section id="intro" class="overlay"><h1>Для тебя 🌹</h1><p>У меня есть кое-что особенное</p><button id="open">Открыть</button></section><section id="loading" class="overlay"><div class="loader"></div><div>Создаём маленькое чудо…</div></section><div id="caption">с теплом · для тебя</div><button id="again">Сначала ↻</button></main>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif}
+#app{position:relative;width:100vw;height:100dvh;background:#000;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#intro{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:25px;background:#000;transition:opacity .55s}
+#intro h1{font-size:27px;margin:0 0 10px;font-weight:650}#intro p{font-size:15px;color:#c9b5c2;margin:0 0 24px}
+button{border:1px solid #ff6ba7;border-radius:22px;background:#c82970;color:#fff;padding:13px 32px;font-size:16px;font-weight:650}
+#loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:#000;font-size:14px;color:#d9b8ca}
+.spinner{width:32px;height:32px;border:2px solid #ffffff25;border-top-color:#ff5a9e;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:14px}@keyframes spin{to{transform:rotate(360deg)}}
+#again{position:absolute;top:max(18px,env(safe-area-inset-top));right:16px;display:none;background:#171219;border-color:#55404b;padding:9px 14px;font-size:13px}
+</style></head>
+<body><main id="app">
+<canvas id="c"></canvas>
+<section id="intro"><h1>Для тебя 🌹</h1><p>У меня есть кое-что особенное</p><button id="open">Открыть</button></section>
+<section id="loading"><div class="spinner"></div>Создаём маленькое чудо…</section>
+<button id="again">Сначала ↻</button>
+</main>
 <script>
 (()=>{
-const tg=window.Telegram?.WebApp;try{tg?.ready();tg?.expand();tg?.setHeaderColor?.('#07060c');tg?.setBackgroundColor?.('#07060c')}catch(e){}
-const canvas=document.querySelector('#rose'),ctx=canvas.getContext('2d',{alpha:false,desynchronized:true}),art=document.createElement('canvas'),ac=art.getContext('2d');
-let W=0,H=0,D=1,started=false,startAt=0,raf=0,last=0;
-const rand=(a,b)=>a+Math.random()*(b-a),glyphs=['✦','✧','·','+','⋆','•'];
-function petal(layer,index,u,v){
- const counts=[5,7,9,11,13],a=index/counts[layer]*Math.PI*2+layer*.23;
- const lengths=[.16,.23,.30,.36,.39],widths=[.105,.145,.18,.205,.22],bases=[.015,.075,.13,.19,.23];
- const taper=Math.pow(Math.sin(Math.PI*(.08+u*.88)),.62),half=widths[layer]*taper*(.28+.72*u),along=bases[layer]+u*lengths[layer],side=v*half;
- const ca=Math.cos(a),sa=Math.sin(a);
- return{x:along*ca-side*sa,y:along*sa+side*ca,z:-.045*Math.sin(u*Math.PI)+Math.pow(Math.abs(v),2.1)*(.055+.025*layer)+.035*u*u+.012*Math.sin(a*3+u*5),layer};
+const tg=window.Telegram?.WebApp;try{tg?.ready();tg?.expand();tg?.setHeaderColor?.('#000000');tg?.setBackgroundColor?.('#000000')}catch(e){}
+const canvas=document.querySelector('#c'),ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
+const art=document.createElement('canvas'),a=art.getContext('2d');
+let W=0,H=0,D=1,started=false,t0=0,last=0,raf=0,particles=[];
+const SIZE=440, glyphs='░▒▓█▓▒░✦✧·:*+';
+function petalPath(g,cx,cy,angle,len,w,offset,shade){
+ g.save();g.translate(cx+Math.cos(angle)*offset,cy+Math.sin(angle)*offset);g.rotate(angle+Math.PI/2);
+ const grad=g.createLinearGradient(-w*.5,-len*.25,w*.5,len);
+ grad.addColorStop(0,shade[0]);grad.addColorStop(.48,shade[1]);grad.addColorStop(1,shade[2]);
+ g.fillStyle=grad;g.strokeStyle='rgba(20,0,13,.92)';g.lineWidth=5;
+ g.beginPath();g.moveTo(0,8);
+ g.bezierCurveTo(-w*.22,-len*.18,-w*.62,-len*.58,-w*.35,-len*.83);
+ g.bezierCurveTo(-w*.12,-len*1.08,w*.34,-len*1.02,w*.48,-len*.68);
+ g.bezierCurveTo(w*.72,-len*.25,w*.28,-len*.08,0,8);
+ g.closePath();g.fill();g.stroke();
+ // illuminated inner fold
+ g.beginPath();g.moveTo(-w*.26,-len*.76);g.quadraticCurveTo(-w*.08,-len*.4,w*.12,-len*.17);
+ g.strokeStyle='rgba(255,195,222,.27)';g.lineWidth=3;g.stroke();g.restore();
 }
-function buildArt(){
- const size=Math.min(W,H)*.92;art.width=Math.ceil(size*D*1.35);art.height=Math.ceil(size*D*1.35);ac.setTransform(D,0,0,D,0,0);ac.clearRect(0,0,art.width/D,art.height/D);
- const cx=art.width/D/2,cy=art.height/D/2,scale=size*.70,g=ac.createRadialGradient(cx,cy,2,cx,cy,scale*.54);g.addColorStop(0,'rgba(255,35,135,.20)');g.addColorStop(.55,'rgba(170,20,90,.08)');g.addColorStop(1,'rgba(0,0,0,0)');ac.fillStyle=g;ac.fillRect(0,0,art.width/D,art.height/D);
- const pts=[];
- for(let l=4;l>=0;l--){const n=[5,7,9,11,13][l],nu=[17,19,21,23,24][l],nv=9;for(let k=0;k<n;k++)for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv*2-1;if(i===0&&Math.abs(v)>.4)continue;pts.push({...petal(l,k,u,v),seed:Math.random(),glyph:Math.random()})}}
- for(let i=0;i<850;i++){const t=i/849*Math.PI*7.2,r=.012+i/849*.105;pts.push({x:Math.cos(t)*r,y:Math.sin(t)*r,z:.12+i/849*.07,layer:0,seed:Math.random(),glyph:Math.random()})}
- pts.sort((a,b)=>a.z-b.z);
- for(const p of pts){const x=cx+p.x*scale*1.38,y=cy-p.y*scale*1.38,light=Math.max(0,Math.min(1,(p.z+.09)*3));ac.globalAlpha=.58+light*.37;ac.fillStyle=light>.48?'#ffe8f3':p.layer<2?'#ff8abb':'#f52b83';const r=(.65+p.seed*1.15)*D;if(p.glyph>.82){ac.font=`${5+p.seed*3}px monospace`;ac.fillText(glyphs[Math.floor(p.seed*glyphs.length)],x,y)}else{ac.beginPath();ac.arc(x,y,r,0,Math.PI*2);ac.fill()}}
- ac.globalAlpha=1;
+function buildRose(){
+ art.width=SIZE;art.height=SIZE;a.fillStyle='#000';a.fillRect(0,0,SIZE,SIZE);
+ const cx=SIZE/2,cy=SIZE/2+4;
+ // Back petals form the rounded outside silhouette.
+ for(let i=0;i<8;i++)petalPath(a,cx,cy,i*Math.PI*2/8,119,108,49,['#65103b','#c51d68','#f16ca5']);
+ // Middle ring, offset between the outer petals.
+ for(let i=0;i<6;i++)petalPath(a,cx,cy,i*Math.PI*2/6+.22,103,91,25,['#851047','#e32b7d','#ff8bb9']);
+ // Inner petals curl tightly toward the center.
+ for(let i=0;i<5;i++)petalPath(a,cx,cy,i*Math.PI*2/5+.45,76,69,8,['#650b38','#d51d70','#ff9bc4']);
+ // central curled rose core
+ a.save();a.translate(cx,cy-5);a.rotate(-.35);
+ const cg=a.createRadialGradient(-7,-8,2,0,0,48);cg.addColorStop(0,'#ffb4d2');cg.addColorStop(.35,'#d72b76');cg.addColorStop(1,'#38051f');
+ a.fillStyle=cg;a.beginPath();a.arc(0,0,47,0,Math.PI*2);a.fill();
+ a.strokeStyle='#260014';a.lineWidth=9;a.beginPath();a.arc(0,0,31,.2,Math.PI*1.7);a.stroke();
+ a.strokeStyle='#ff8dbd';a.lineWidth=5;a.beginPath();a.arc(0,0,20,.7,Math.PI*1.8);a.stroke();
+ a.fillStyle='#ffe0ed';a.beginPath();a.arc(1,-2,3,0,Math.PI*2);a.fill();a.restore();
+ // dark gaps and highlights are preserved by converting the rose to a character raster.
+ const image=a.getImageData(0,0,SIZE,SIZE),pixels=image.data;
+ const cells=[];
+ for(let y=10;y<SIZE-8;y+=4)for(let x=10;x<SIZE-8;x+=4){
+  const k=(y*SIZE+x)*4,al=pixels[k+3],r=pixels[k],gg=pixels[k+1],b=pixels[k+2];
+  if(al<40)continue;
+  const lum=.2126*r+.7152*gg+.0722*b;
+  if(lum<32)continue;
+  const edge=(x<30||x>SIZE-30||y<30||y>SIZE-30);
+  const char=glyphs[(Math.floor(x/4)+Math.floor(y/4)*3)%glyphs.length];
+  const white=(lum>160)||(r>190&&b>175&&gg>135);
+  cells.push({x,y,char,color:white?'#f8e9f1':(lum>105?'#f04491':'#ad1558'),alpha:Math.min(1,.55+lum/510),size:white?5.0:4.7});
+ }
+ // Draw glyphs to a transparent pre-rendered texture. Frame loop only blits this texture.
+ a.clearRect(0,0,SIZE,SIZE);
+ for(const p of cells){a.globalAlpha=p.alpha;a.fillStyle=p.color;a.font=`${p.size}px monospace`;a.fillText(p.char,p.x,p.y)}
+ a.globalAlpha=1;
+ particles=[];
+ for(let i=0;i<1150;i++){const ang=Math.random()*Math.PI*2,rad=35+Math.random()*165;particles.push({x:cx+Math.cos(ang)*rad,y:cy+Math.sin(ang)*rad,vx:Math.cos(ang)*(12+Math.random()*65),vy:Math.sin(ang)*(12+Math.random()*65),r:.5+Math.random()*1.5,delay:Math.random()*.8})}
 }
-function resize(){D=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);buildArt()}
-function frame(now){raf=requestAnimationFrame(frame);if(now-last<15.5)return;last=now;ctx.fillStyle='#07060c';ctx.fillRect(0,0,W,H);if(!started)return;const elapsed=(now-startAt)/1000,appear=Math.min(1,Math.max(0,(elapsed-.15)/1.8)),cx=W/2,cy=H*.47,target=Math.min(W,H)*.88,aw=art.width/D,ah=art.height/D;ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.sin(elapsed*.28)*.035);ctx.globalAlpha=appear;ctx.drawImage(art,-target/2,-target*ah/aw/2,target,target*ah/aw);ctx.restore();ctx.globalAlpha=1;
- for(let i=0;i<42;i++){const phase=i*2.399+elapsed*(.25+(i%4)*.06),radius=target*(.42+(i%7)*.035),x=cx+Math.cos(phase)*radius,y=cy+Math.sin(phase*1.17)*radius*.72;ctx.globalAlpha=.18+.22*(.5+.5*Math.sin(elapsed*2+i));ctx.fillStyle='#ffd2e6';ctx.fillRect(x,y,1.2,1.2)}ctx.globalAlpha=1}
-function openRose(){if(started)return;started=true;startAt=performance.now();const intro=document.querySelector('#intro');intro.style.opacity='0';setTimeout(()=>intro.style.display='none',850);const loading=document.querySelector('#loading');loading.classList.add('show');setTimeout(()=>{loading.classList.remove('show');document.querySelector('#caption').classList.add('on');document.querySelector('#again').classList.add('on')},1200);try{tg?.HapticFeedback?.impactOccurred('light')}catch(e){}}
-document.querySelector('#open').addEventListener('click',openRose);document.querySelector('#again').addEventListener('click',()=>location.reload());document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else{last=0;raf=requestAnimationFrame(frame)}});addEventListener('resize',resize,{passive:true});resize();raf=requestAnimationFrame(frame);
+function resize(){D=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0)}
+function frame(now){
+ raf=requestAnimationFrame(frame);if(now-last<15.5)return;last=now;
+ ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!started)return;
+ const t=(now-t0)/1000,appear=Math.min(1,t/1.5),dissolve=Math.max(0,Math.min(1,(t-9)/3.2));
+ const size=Math.min(W*.94,H*.58),cx=W/2,cy=H*.44;
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.sin(t*.38)*.012);ctx.globalAlpha=appear*(1-dissolve);
+ ctx.drawImage(art,-size/2,-size/2,size,size);ctx.restore();
+ // Sparse drifting sparks only during the final dissolve phase.
+ if(dissolve>0){for(const p of particles){const q=Math.max(0,dissolve-p.delay*.35);if(!q)continue;const x=cx+(p.x-SIZE/2)/SIZE*size+p.vx*q*.38,y=cy+(p.y-SIZE/2)/SIZE*size+p.vy*q*.38;ctx.globalAlpha=(1-q)*.9;ctx.fillStyle=(p.x%3<1)?'#fff0f7':'#f52b83';ctx.fillRect(x,y,p.r,p.r)}}
+ ctx.globalAlpha=1;
+ if(t>13.5){ctx.globalAlpha=.6;ctx.fillStyle='#ff9cc5';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('🌹',cx,H*.82);ctx.globalAlpha=1}
+}
+function start(){if(started)return;started=true;t0=performance.now();document.querySelector('#intro').style.opacity='0';setTimeout(()=>document.querySelector('#intro').style.display='none',550);const l=document.querySelector('#loading');l.style.display='flex';setTimeout(()=>{l.style.display='none';document.querySelector('#again').style.display='block'},1000);try{tg?.HapticFeedback?.impactOccurred('light')}catch(e){}}
+document.querySelector('#open').addEventListener('click',start);document.querySelector('#again').addEventListener('click',()=>location.reload());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else{last=0;raf=requestAnimationFrame(frame)}});
+buildRose();resize();addEventListener('resize',resize,{passive:true});raf=requestAnimationFrame(frame);
 })();
 </script></body></html>
