@@ -83,7 +83,7 @@ function frame(now){
  ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!started)return;
  const t=(now-t0)/1000,appear=Math.min(1,t/1.5),dissolve=Math.max(0,Math.min(1,(t-9)/3.2));
  const size=Math.min(W*.94,H*.58),cx=W/2,cy=H*.44;
- ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.sin(t*.38)*.012);ctx.globalAlpha=appear*(1-dissolve);
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(t*0.22);ctx.globalAlpha=appear*(1-dissolve);
  ctx.drawImage(art,-size/2,-size/2,size,size);ctx.restore();
  // Sparse drifting sparks only during the final dissolve phase.
  if(dissolve>0){for(const p of particles){const q=Math.max(0,dissolve-p.delay*.35);if(!q)continue;const x=cx+(p.x-SIZE/2)/SIZE*size+p.vx*q*.38,y=cy+(p.y-SIZE/2)/SIZE*size+p.vy*q*.38;ctx.globalAlpha=(1-q)*.9;ctx.fillStyle=(p.x%3<1)?'#fff0f7':'#f52b83';ctx.fillRect(x,y,p.r,p.r)}}
